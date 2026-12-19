@@ -1,0 +1,17 @@
+{
+  "database": "monosplit",
+  "monosplit": "0.1.0",
+  "counts": {
+    "apps": 4,
+    "profiles": 13,
+    "prompts": 1,
+    "experiments": 23,
+    "graphs": 4,
+    "variants": 18,
+    "attempts": 68,
+    "evaluations": 16,
+    "metrics": 504,
+    "notes": 0,
+    "audit": 63
+  }
+}

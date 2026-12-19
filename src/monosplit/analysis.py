@@ -20,6 +20,9 @@ unit-tested now so that the full experiment runs the plan fixed in the roteiro:
 
 `comparisons` runs steps 1 to 5 for every (control, metric) pair and `criterion` applies
 step 6. The web interface calls them only for experiments with [analysis] inferential.
+
+`cliffs_delta_interval` and `detectable_effect` were added after the runs, for the report of the
+paper (docs/decisions.md): they describe the precision of the results and change no test.
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 
 import numpy as np
-from scipy import stats
+from scipy import optimize, stats
 
 ALPHA = 0.05
 
@@ -40,6 +43,51 @@ def cliffs_delta(x: Sequence[float], y: Sequence[float]) -> float:
         raise ValueError("Both samples must be non-empty")
     diff = xa[:, None] - ya[None, :]
     return float((np.sum(diff > 0) - np.sum(diff < 0)) / diff.size)
+
+
+def cliffs_delta_interval(x: Sequence[float], y: Sequence[float], confidence: float = 0.95) -> tuple[float, float]:
+    """Asymmetric confidence interval of Cliff's delta (Feng and Cliff, 2004).
+
+    The variance is Cliff's unbiased estimate, with his minimum (1 - d^2) / (nm - 1), and the
+    quantile is Student's t with n + m - 2 degrees of freedom, as in the R packages effsize and
+    orddom. When |d| = 1 the variance is zero and the limit towards zero is (b - t^2) / (b + t^2),
+    with b the size of the smaller sample (their equation 8). Like delta, the interval treats
+    the two samples as independent and ignores the pairing.
+    """
+    xa, ya = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    n, m = xa.size, ya.size
+    if n < 2 or m < 2:
+        raise ValueError("Both samples need at least 2 values")
+    dominance = np.sign(xa[:, None] - ya[None, :])
+    d = float(dominance.mean())
+    t2 = float(stats.t.ppf((1 + confidence) / 2, n + m - 2)) ** 2
+    if abs(d) == 1:
+        limit = (min(n, m) - t2) / (min(n, m) + t2)
+        return (limit, 1.0) if d > 0 else (-1.0, -limit)
+    rows = float(((dominance.mean(axis=1) - d) ** 2).sum())
+    columns = float(((dominance.mean(axis=0) - d) ** 2).sum())
+    cells = float(((dominance - d) ** 2).sum())
+    variance = (m**2 * rows + n**2 * columns - cells) / (n * m * (n - 1) * (m - 1))
+    variance = max(variance, (1 - d**2) / (n * m - 1))
+    centre, scale = d - d**3, 1 - d**2 + t2 * variance
+    half = float(np.sqrt(t2 * variance * ((1 - d**2) ** 2 + t2 * variance)))
+    return (centre - half) / scale, (centre + half) / scale
+
+
+def detectable_effect(pairs: int, alpha: float = ALPHA, power: float = 0.8) -> float:
+    """Smallest standardised mean difference (mean of d over its standard deviation) that the
+    two-sided paired t test detects with the given power: a sensitivity analysis of the design."""
+    df = pairs - 1
+    critical = float(stats.t.ppf(1 - alpha / 2, df))
+
+    def reached(effect: float) -> float:
+        shift = effect * np.sqrt(pairs)
+        return float(stats.nct.sf(critical, df, shift) + stats.nct.cdf(-critical, df, shift))
+
+    high = 0.1
+    while reached(high) < power:
+        high *= 2
+    return float(optimize.brentq(lambda effect: reached(effect) - power, 0.0, high))
 
 
 def cliffs_magnitude(delta: float) -> str:

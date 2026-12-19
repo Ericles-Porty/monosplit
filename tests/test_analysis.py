@@ -3,7 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from monosplit.analysis import cliffs_delta, cliffs_magnitude, comparisons, criterion, holm, paired_comparison
+from monosplit.analysis import (cliffs_delta, cliffs_delta_interval, cliffs_magnitude, comparisons, criterion,
+                                detectable_effect, holm, paired_comparison)
 
 
 def test_holm_matches_hand_calculation():
@@ -18,6 +19,32 @@ def test_cliffs_delta():
     assert cliffs_delta([1, 2], [4, 5]) == -1
     # 3 > 2, 3 < 4, 1 < 2, 1 < 4: (1 - 3) / 4.
     assert cliffs_delta([3, 1], [2, 4]) == pytest.approx(-0.5)
+
+
+def test_cliffs_delta_interval():
+    # Data of Hogarty and Kromrey (1999), the example of the R package effsize, whose source gives
+    # delta = -0.25 and the interval (-0.7265846, 0.3890062). By hand: the sums of squares 2.402778
+    # (rows), 2.235 (columns) and 45.25 (cells) give the unbiased variance
+    # (36 * 2.402778 + 100 * 2.235 - 45.25) / 2700 = 0.098056; t = 2.144787 with 14 df.
+    x, y = [10, 10, 20, 20, 20, 30, 30, 30, 40, 50], [10, 20, 30, 40, 40, 50]
+    assert cliffs_delta(x, y) == pytest.approx(-0.25)
+    low, high = cliffs_delta_interval(x, y)
+    assert (low, high) == pytest.approx((-0.7265846, 0.3890062), abs=1e-7)
+    # Swapping the samples mirrors the interval.
+    assert cliffs_delta_interval(y, x) == pytest.approx((-high, -low))
+
+
+def test_cliffs_delta_interval_of_disjoint_samples():
+    # Feng and Cliff (2004), eq. 8: (b - t^2) / (b + t^2); n = m = 40, t = 1.990847 with 78 df.
+    low, high = cliffs_delta_interval(range(100, 140), range(40))
+    assert high == 1 and low == pytest.approx(0.819692, abs=1e-6)
+    assert cliffs_delta_interval(range(40), range(100, 140)) == pytest.approx((-1, -low))
+
+
+def test_detectable_effect():
+    # Paired t test, two-sided: the values of G*Power and statsmodels (TTestPower.solve_power).
+    assert detectable_effect(34, power=0.807778) == pytest.approx(0.5, abs=1e-4)
+    assert detectable_effect(40) == pytest.approx(0.454257, abs=1e-6)
 
 
 @pytest.mark.parametrize(

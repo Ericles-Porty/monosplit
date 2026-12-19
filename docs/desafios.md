@@ -5,7 +5,8 @@ pilotos, o que foi medido, o que foi feito e o que cada um implica para o artigo
 as decisões completas estão em [decisions.md](decisions.md). Os itens marcados como **Desvio**
 mudam uma frase do roteiro e devem ser declarados no artigo. Os números dos pilotos são
 descritivos: não são resultados do experimento. Os dados dos pilotos estão no dump do
-commit ff068b7; o banco foi limpo depois para o experimento final. Os *hashes* de commit
+commit ff068b7, copiado em `dump/pilot/2026-11-06/` (os de 4 e 5 de novembro, em
+`dump/pilot/2026-11-05/`); o banco foi limpo depois para o experimento final. Os *hashes* de commit
 citados aqui são do repositório de desenvolvimento, que é privado; este pacote começa de uma
 cópia dele.
 

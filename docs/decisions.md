@@ -690,3 +690,27 @@ the protocol (keys prefixed `rep-`, a table of both runs' pooled tests and the a
 them). Both gave the same outcome in the 16 pooled comparisons and the same 4 pooled verdicts;
 per application, 3 of the 16 verdicts differ, each through one condition (NED against the
 random partition, or SM against AH).
+
+## Precision of the results and pilot data (2026-12-18)
+
+Added after both runs, for the report of the paper. No run, test or verdict changed.
+
+- **Confidence intervals of Cliff's delta.** `analysis.cliffs_delta_interval` computes the
+  asymmetric 95% interval of Feng and Cliff (2004), because an effect size should come with its
+  precision (ACM SIGSOFT Empirical Standards, Experiments). The method was made for this
+  statistic, is implemented in the R packages effsize and orddom and gives a usable limit when
+  |delta| = 1. It treats the two samples as independent, as delta itself does. Two bootstrap
+  intervals were compared with it (pairs resampled, and pairs resampled within each application):
+  they are narrower in most comparisons and have no width when |delta| = 1.
+- **What the design can detect.** The 10 runs per application come from the roteiro and were kept
+  after the pilot, without an a priori power analysis. `analysis.detectable_effect` gives the
+  sensitivity of the paired t test instead: the smallest standardised mean difference detected
+  with 80% power, with 40 and with 10 pairs, at alpha = 0.05 and at the strictest Holm level.
+- **Pilot data.** The dumps of commits de05a95 and ff068b7 were copied to `dump/pilot/`, so that the
+  decisions based on the pilot can be checked. The first holds the runs of November 4 and 5
+  (experiments `pilot`, `pilot-2` and `dt`), deleted from the database on November 5; the second, the
+  runs made after that. Both were restored with the current code, and a new dump of each came out
+  byte for byte identical.
+
+The intervals and the sensitivity come from `scripts/intervalos_delta.py`, which reads the dump.
+The package also received its licences: MIT for the code and CC BY 4.0 for the data.

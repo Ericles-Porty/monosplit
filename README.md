@@ -41,6 +41,8 @@ web/                   web interface (React, TypeScript, Cytoscape.js); wiki pag
 compose.yaml           the MongoDB server (Docker)
 docs/                  decisions, results, challenges and the worked example of the metrics
 dump/monosplit/        readable copy of the study database, one JSON Lines file per collection
+dump/pilot/            two earlier dumps with the pilot runs, which are not part of the analysis
+scripts/               data of the paper: tables, figure, numbers and confidence intervals
 tests/fixtures/        Java fixture, saved javap output and a copy of the prompt decomposition_base
 work/                  cloned applications, builds, report copies, backups and the static site (not versioned)
 ```
@@ -359,6 +361,29 @@ number of the text as `\dado{key}`), the `tab_*.tex` tables, `fig_diferencas.tex
 `resultados.json` (the full payload). `--idioma pt` writes the Portuguese labels used by a
 study version of the paper; `--saida <folder>` writes to another folder.
 
+The 95% confidence intervals of Cliff's delta and the smallest effect that the tests can detect
+come from a second script, which reads `dump/monosplit/metrics.jsonl` and needs no database:
+
+```
+uv run python scripts/intervalos_delta.py            # writes numeros_ic.tex and intervalos_delta.json
+```
+
+### Pilot runs
+
+The database was cleaned twice before the experiment, so the pilot runs are not in
+`dump/monosplit/`. `dump/pilot/` holds the two dumps that have them, byte for byte as they were
+in the development repository:
+
+| Folder | Attempts | Accepted | Models |
+|---|---|---|---|
+| `dump/pilot/2026-11-05/` (commit de05a95) | 38 | 35 | gpt-5.6-luna |
+| `dump/pilot/2026-11-06/` (commit ff068b7) | 68 | 60 | gpt-5.6-luna, gpt-5.6-sol, gpt-5.6-terra, gpt-6.1-sol, gpt-6-astra, gpt-oss:20b, qwen3.5:4b |
+
+They are descriptive, led to the decisions listed in `docs/decisions.md` and are not part of the
+analysis. Each one restores like the main dump, into an empty database: for example, start
+another MongoDB server, set `MONOSPLIT_MONGO_URI` to it and run
+`uv run python -m monosplit db restore dump/pilot/2026-11-06`.
+
 ## Tests
 
 ```
@@ -371,3 +396,9 @@ against the server of `compose.yaml` in a throwaway database, which also stands 
 main database, and are skipped when it does not answer. The extraction tests parse saved javap
 output of the Java fixture in `tests/fixtures/java`, and compile it again with javac when a
 JDK is installed.
+
+## Licence
+
+The code is under the MIT licence (`LICENSE`). The data in `dump/` are under the Creative Commons
+Attribution 4.0 International licence (`dump/LICENSE`). The four applications under study are not
+part of this package and keep their own licences.
